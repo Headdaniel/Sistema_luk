@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Integral LUKER-GENR</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brown: '#5b2d00',
+                        green: '#65b32e',
+                        yellow: '#f4c710',
+                        darkGreen: '#174f02',
+                        lime: '#c8d226',
+                        bgLight: '#f4f7f6'
+                    },
+                    fontFamily: {
+                        sans: ['Urbanist', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #f4f7f6; margin: 0; overflow-x: hidden; }
+
+        /* Sónar Styles */
+        .sonar-bg {
+            background: linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(244,199,16,0.05) 50%, rgba(101,179,46,0.1) 100%);
+            border: 2px solid #c8d226;
+            box-shadow: 0 10px 30px rgba(23, 79, 2, 0.08);
+        }
+        @keyframes wave-animation { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 100; } }
+        .animated-wave { stroke-dasharray: 20 10; animation: wave-animation 3s linear infinite; }
+        .node-interactive { cursor: pointer; transition: all 0.3s ease; }
+        .node-interactive:hover circle { stroke-width: 4; filter: drop-shadow(0 0 8px rgba(101, 179, 46, 0.6)); }
+        .node-interactive:hover text.icon-text { transform: scale(1.1); }
+
+        /* Modal Styles */
+        dialog { border: none; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); padding: 0; max-width: 600px; width: 90%; background: white; }
+        dialog::backdrop { background: rgba(23, 79, 2, 0.6); backdrop-filter: blur(4px); }
+        
+        textarea::-webkit-scrollbar { width: 8px; }
+        textarea::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        textarea::-webkit-scrollbar-thumb { background: #c8d226; border-radius: 4px; }
+        
+        /* Layout Transitions */
+        .view-section { display: none; opacity: 0; transition: opacity 0.3s ease-in-out; }
+        .view-section.active { display: flex; opacity: 1; }
+        
+        /* AI Chat Animation */
+        .typing-indicator span { display: inline-block; width: 6px; height: 6px; background-color: #65b32e; border-radius: 50%; margin: 0 2px; animation: bounce 1.4s infinite ease-in-out both; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+</head>
+<body class="font-sans text-brown antialiased min-h-screen">
+
+    <!-- ========================================== -->
+    <!-- VISTA 1: LOGIN                             -->
+    <!-- ========================================== -->
+    <section id="view-login" class="view-section active min-h-screen items-center justify-center bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMSIgZmlsbD0iI2M4ZDIyNiIgb3BhY2l0eT0iMC41Ii8+PC9zdmc+')]">
+        <div class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md border-t-8 border-lime relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-yellow rounded-full opacity-20 blur-2xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-green rounded-full opacity-20 blur-2xl"></div>
+            
+            <div class="text-center mb-8 relative z-10">
+                <div class="bg-darkGreen text-lime w-16 h-16 rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-4 shadow-lg">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-darkGreen">LUKER-GENR</h1>
+                <p class="text-sm font-bold text-green uppercase tracking-widest mt-1">Plataforma de Hoja de Ruta</p>
+            </div>
+
+            <form class="flex flex-col gap-4 relative z-10" onsubmit="event.preventDefault();">
+                <div>
+                    <label class="block text-sm font-bold text-brown mb-1">Documento de Identidad / Usuario</label>
+                    <input type="text" placeholder="Ej: 1002345678" class="w-full border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-lime transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-brown mb-1">Contraseña</label>
+                    <input type="password" placeholder="••••••••" class="w-full border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-lime transition">
+                </div>
+                <div class="flex justify-between items-center text-sm font-semibold mt-2">
+                    <label class="flex items-center gap-2 cursor-pointer text-brown">
+                        <input type="checkbox" class="accent-green w-4 h-4"> Recordarme
+                    </label>
+                    <a href="#" class="text-green hover:text-darkGreen transition">¿Olvidaste tu contraseña?</a>
+                </div>
+
+                <!-- Botones de simulación para el prototipo -->
+                <div class="mt-6 flex flex-col gap-3">
+                    <p class="text-xs text-center text-gray-400 font-bold uppercase">Entrar al prototipo como:</p>
+                    <button onclick="switchView('view-joven')" class="w-full bg-lime text-darkGreen font-bold py-3 rounded-xl hover:bg-yellow transition shadow-md flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user"></i> Ingresar como Joven
+                    </button>
+                    <button onclick="switchView('view-admin')" class="w-full bg-white text-darkGreen border-2 border-darkGreen font-bold py-3 rounded-xl hover:bg-darkGreen hover:text-white transition shadow-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-tie"></i> Ingresar como Administrador
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- VISTA 2: MÓDULO DEL JOVEN (SÓNAR)          -->
+    <!-- ========================================== -->
+    <section id="view-joven" class="view-section flex-col min-h-screen">
+        <!-- Navbar Joven -->
+        <nav class="bg-white border-b-4 border-lime px-6 py-4 flex justify-between items-center shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="bg-darkGreen text-lime w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-darkGreen leading-tight">LUKER-GENR</h1>
+                    <p class="text-xs text-green font-semibold uppercase tracking-wider">Mi Hoja de Ruta</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-brown font-medium hidden sm:inline">Hola, <strong class="text-darkGreen">Camilo Andrés</strong></span>
+                <div class="w-10 h-10 rounded-full bg-yellow flex items-center justify-center text-brown font-bold border-2 border-brown">CA</div>
+                <button onclick="switchView('view-login')" class="text-gray-400 hover:text-brown transition" title="Cerrar Sesión">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </button>
+            </div>
+        </nav>
+
+        <main class="flex-grow p-4 md:p-8 w-full max-w-7xl mx-auto flex flex-col gap-6">
+            <!-- Header Joven -->
+            <header class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <div>
+                    <span class="bg-lime text-darkGreen px-3 py-1 rounded-full text-sm font-bold tracking-wide uppercase shadow-sm">Ruta: Empleo</span>
+                    <h2 class="text-3xl font-extrabold text-darkGreen mt-3 mb-1">Mi Proyecto de Vida</h2>
+                    <p class="text-brown text-lg max-w-2xl">"Usar mis habilidades para solucionar problemas en mi municipio y encontrar un empleo estable que me permita ayudar a mi familia."</p>
+                </div>
+                <button class="bg-white text-brown border-2 border-yellow hover:bg-yellow font-bold py-2 px-6 rounded-xl transition shadow-sm flex items-center gap-2">
+                    <i class="fa-solid fa-pen"></i> Actualizar Visión
+                </button>
+            </header>
+
+            <!-- Dashboard Sónar -->
+            <div class="sonar-bg rounded-3xl w-full relative overflow-hidden mt-4">
+                <div class="absolute top-4 right-6 bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full text-sm text-darkGreen font-bold border border-lime shadow-sm z-10 animate-pulse">
+                    <i class="fa-solid fa-hand-pointer mr-2 text-green"></i> Haz clic en los hitos para validarlos
+                </div>
+                <!-- SVG Sónar (Reutilizado de tu aprobación) -->
+                <svg viewBox="0 0 1200 650" class="w-full h-auto" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <pattern id="seabed-pattern" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+                            <line x1="0" y1="40" x2="40" y2="0" stroke="#f4c710" stroke-width="1" opacity="0.3"/>
+                        </pattern>
+                    </defs>
+                    <!-- Nivel 1 -->
+                    <text x="40" y="50" class="font-sans font-extrabold text-2xl fill-darkGreen">1. Objetivo a corto plazo</text>
+                    <rect x="40" y="70" width="450" height="60" rx="10" fill="#ffffff" stroke="#65b32e" stroke-width="2"/>
+                    <circle cx="70" cy="100" r="15" fill="#c8d226" />
+                    <path d="M62 100 l5 5 l10 -10" stroke="#174f02" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <text x="100" y="106" class="font-sans font-bold text-lg fill-darkGreen">Conseguir mi primer empleo formal</text>
+                    <path d="M 520 100 Q 560 50, 600 100 T 680 100 T 760 100 T 840 100 Q 880 160, 920 100 T 1000 100 T 1080 100 T 1200 100" stroke="#65b32e" stroke-width="4" fill="none" stroke-linecap="round" class="animated-wave"/>
+                    <line x1="40" y1="160" x2="1160" y2="160" stroke="#c8d226" stroke-width="2" stroke-dasharray="10 5" opacity="0.5"/>
+                    <!-- Nivel 2 -->
+                    <text x="40" y="210" class="font-sans font-extrabold text-2xl fill-darkGreen">2. Actividades / Itinerario</text>
+                    <path d="M 40 300 Q 150 250, 250 300 T 450 300 T 650 300 T 850 300 T 1050 300 T 1160 300" stroke="#174f02" stroke-width="4" fill="none"/>
+                    <g class="transition hover:opacity-80"><circle cx="250" cy="300" r="12" fill="#f4c710" stroke="#5b2d00" stroke-width="3"/><rect x="180" y="240" width="140" height="40" rx="6" fill="#fff" stroke="#174f02" stroke-width="1"/><text x="250" y="265" text-anchor="middle" class="font-sans font-bold text-sm fill-brown">Clínica de CV</text></g>
+                    <g class="transition hover:opacity-80"><circle cx="500" cy="300" r="12" fill="#f4c710" stroke="#5b2d00" stroke-width="3"/><rect x="420" y="325" width="160" height="40" rx="6" fill="#fff" stroke="#174f02" stroke-width="1"/><text x="500" y="350" text-anchor="middle" class="font-sans font-bold text-sm fill-brown">Taller Habilidades</text></g>
+                    <g class="transition hover:opacity-80"><circle cx="750" cy="300" r="12" fill="#f4c710" stroke="#5b2d00" stroke-width="3"/><rect x="670" y="240" width="160" height="40" rx="6" fill="#fff" stroke="#174f02" stroke-width="1"/><text x="750" y="265" text-anchor="middle" class="font-sans font-bold text-sm fill-brown">Simulacro Entrevista</text></g>
+                    <line x1="250" y1="312" x2="250" y2="480" stroke="#c8d226" stroke-width="3" stroke-dasharray="8 6"/>
+                    <line x1="750" y1="312" x2="750" y2="520" stroke="#c8d226" stroke-width="3" stroke-dasharray="8 6"/>
+                    <line x1="40" y1="410" x2="1160" y2="410" stroke="#c8d226" stroke-width="2" stroke-dasharray="10 5" opacity="0.5"/>
+                    <!-- Nivel 3 -->
+                    <text x="40" y="460" class="font-sans font-extrabold text-2xl fill-brown">3. Aspectos a Validar</text>
+                    <path d="M 0 520 Q 150 480, 250 500 T 500 550 T 750 520 T 1000 500 T 1200 530 L 1200 650 L 0 650 Z" fill="url(#seabed-pattern)" />
+                    <path d="M 0 520 Q 150 480, 250 500 T 500 550 T 750 520 T 1000 500 T 1200 530" stroke="#5b2d00" stroke-width="4" fill="none"/>
+                    
+                    <!-- Hitos -->
+                    <g class="node-interactive" onclick="abrirModal('Hoja de vida de calidad', 'completado')">
+                        <circle cx="250" cy="500" r="24" fill="#65b32e" stroke="#fff" stroke-width="4"/><text x="250" y="508" text-anchor="middle" class="icon-text font-sans font-bold text-2xl fill-white">✓</text>
+                        <rect x="180" y="535" width="140" height="30" rx="4" fill="#fff" opacity="0.9"/><text x="250" y="555" text-anchor="middle" class="font-sans font-bold text-sm fill-darkGreen">Hoja de Vida</text>
+                    </g>
+                    <g class="node-interactive" onclick="abrirModal('Desempeño en entrevista laboral', 'pendiente')">
+                        <circle cx="750" cy="520" r="28" fill="#fff" stroke="#f4c710" stroke-width="5"/><text x="750" y="530" text-anchor="middle" class="icon-text font-sans font-extrabold text-3xl fill-yellow">?</text>
+                        <circle cx="750" cy="520" r="36" fill="none" stroke="#f4c710" stroke-width="2" opacity="0.5" class="animate-ping" style="animation-duration: 2s;"/>
+                        <rect x="660" y="565" width="180" height="30" rx="4" fill="#fff" opacity="0.9"/><text x="750" y="585" text-anchor="middle" class="font-sans font-bold text-sm fill-brown">Simulacro Entrevista</text>
+                    </g>
+                </svg>
+            </div>
+        </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- VISTA 3: MÓDULO ADMINISTRADOR / ORIENTADOR -->
+    <!-- ========================================== -->
+    <section id="view-admin" class="view-section flex-col min-h-screen">
+        <!-- Navbar Admin -->
+        <nav class="bg-darkGreen border-b-4 border-lime px-6 py-4 flex justify-between items-center shadow-sm text-white">
+            <div class="flex items-center gap-3">
+                <div class="bg-lime text-darkGreen w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">LUKER-GENR</h1>
+                    <p class="text-xs text-lime font-semibold uppercase tracking-wider">Panel de Administración</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-6">
+                <!-- Admin Tabs -->
+                <div class="hidden md:flex gap-4 font-semibold text-sm">
+                    <button onclick="switchAdminTab('tab-kpi')" class="admin-tab text-lime border-b-2 border-lime pb-1">Consolidado</button>
+                    <button onclick="switchAdminTab('tab-directorio')" class="admin-tab text-gray-300 hover:text-white pb-1">Directorio</button>
+                    <button onclick="switchAdminTab('tab-ia')" class="admin-tab text-gray-300 hover:text-white pb-1">Reportes IA</button>
+                </div>
+                <div class="border-l border-green pl-6 flex items-center gap-4">
+                    <span class="font-medium hidden sm:inline">Orientador: <strong class="text-lime">Alejandra R.</strong></span>
+                    <button onclick="switchView('view-login')" class="text-gray-300 hover:text-yellow transition" title="Cerrar Sesión">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-grow p-4 md:p-8 w-full max-w-7xl mx-auto flex flex-col gap-6">
+            
+            <!-- TAB 1: Consolidado (KPIs) -->
+            <div id="tab-kpi" class="admin-content grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="col-span-1 md:col-span-3">
+                    <h2 class="text-3xl font-extrabold text-darkGreen mb-2">Avance Territorial</h2>
+                    <p class="text-brown">Estado general de los jóvenes participando en las 3 rutas.</p>
+                </div>
+                
+                <!-- Tarjetas KPI -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-green flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-brown font-bold">Total Jóvenes Activos</span>
+                        <i class="fa-solid fa-users text-2xl text-green"></i>
+                    </div>
+                    <span class="text-4xl font-extrabold text-darkGreen">142</span>
+                    <span class="text-sm text-gray-500">+12% vs mes anterior</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-yellow flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-brown font-bold">Hitos Validados (Global)</span>
+                        <i class="fa-solid fa-check-double text-2xl text-yellow"></i>
+                    </div>
+                    <span class="text-4xl font-extrabold text-darkGreen">68%</span>
+                    <span class="text-sm text-gray-500">Avance promedio en rutas</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-lime flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-brown font-bold">Colocaciones / Conexiones</span>
+                        <i class="fa-solid fa-handshake text-2xl text-lime"></i>
+                    </div>
+                    <span class="text-4xl font-extrabold text-darkGreen">24</span>
+                    <span class="text-sm text-gray-500">Logros para reporte Luker</span>
+                </div>
+
+                <!-- Distribución por Ruta -->
+                <div class="col-span-1 md:col-span-3 bg-white p-6 rounded-2xl shadow-sm mt-4">
+                    <h3 class="text-xl font-bold text-darkGreen mb-4">Jóvenes por Ruta de Fortalecimiento</h3>
+                    <div class="flex flex-col gap-4">
+                        <div>
+                            <div class="flex justify-between text-sm font-bold text-brown mb-1">
+                                <span><i class="fa-solid fa-briefcase text-green"></i> Empleo (65 jóvenes)</span>
+                                <span>45%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3"><div class="bg-green h-3 rounded-full" style="width: 45%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm font-bold text-brown mb-1">
+                                <span><i class="fa-solid fa-store text-yellow"></i> Emprendimiento (50 jóvenes)</span>
+                                <span>35%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3"><div class="bg-yellow h-3 rounded-full" style="width: 35%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm font-bold text-brown mb-1">
+                                <span><i class="fa-solid fa-seedling text-lime"></i> Agro (27 jóvenes)</span>
+                                <span>20%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3"><div class="bg-lime h-3 rounded-full" style="width: 20%"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Directorio (Supervisión) -->
+            <div id="tab-directorio" class="admin-content hidden flex-col gap-4">
+                <h2 class="text-3xl font-extrabold text-darkGreen mb-2">Directorio de Jóvenes</h2>
+                <div class="flex gap-4 mb-4">
+                    <input type="text" placeholder="Buscar por nombre o documento..." class="flex-grow border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-lime">
+                    <select class="border-2 border-gray-200 rounded-xl p-3 text-brown font-semibold bg-white focus:outline-none focus:border-lime">
+                        <option>Todas las rutas</option><option>Empleo</option><option>Emprendimiento</option><option>Agro</option>
+                    </select>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-bgLight text-brown font-bold border-b border-gray-200">
+                                <th class="p-4">Nombre</th>
+                                <th class="p-4">Ruta</th>
+                                <th class="p-4">Avance</th>
+                                <th class="p-4">Última Actividad</th>
+                                <th class="p-4 text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm font-semibold">
+                            <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                                <td class="p-4 flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-green text-white flex items-center justify-center">CA</div> Camilo Andrés</td>
+                                <td class="p-4"><span class="bg-green/20 text-darkGreen px-3 py-1 rounded-full text-xs">Empleo</span></td>
+                                <td class="p-4 text-green">60% (Validando Hitos)</td>
+                                <td class="p-4 text-gray-500">Hace 2 horas</td>
+                                <td class="p-4 text-center"><button class="text-lime hover:text-darkGreen" title="Ver Hoja de Ruta"><i class="fa-solid fa-eye"></i></button></td>
+                            </tr>
+                            <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                                <td class="p-4 flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-yellow text-brown flex items-center justify-center">MR</div> María Rojas</td>
+                                <td class="p-4"><span class="bg-yellow/30 text-brown px-3 py-1 rounded-full text-xs">Emprendimiento</span></td>
+                                <td class="p-4 text-brown">90% (Formalizando)</td>
+                                <td class="p-4 text-gray-500">Ayer</td>
+                                <td class="p-4 text-center"><button class="text-lime hover:text-darkGreen"><i class="fa-solid fa-eye"></i></button></td>
+                            </tr>
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="p-4 flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-brown text-white flex items-center justify-center">JP</div> Juan Pérez</td>
+                                <td class="p-4"><span class="bg-lime/40 text-darkGreen px-3 py-1 rounded-full text-xs">Agro</span></td>
+                                <td class="p-4 text-brown">20% (Línea base)</td>
+                                <td class="p-4 text-gray-500">Hace 3 días</td>
+                                <td class="p-4 text-center"><button class="text-lime hover:text-darkGreen"><i class="fa-solid fa-eye"></i></button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: Capa Semántica IA -->
+            <div id="tab-ia" class="admin-content hidden flex-col h-full gap-4">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-darkGreen mb-1">Capa Semántica IA</h2>
+                        <p class="text-brown">Consulta a la IA sobre los datos cualitativos (bitácoras) registrados por los jóvenes.</p>
+                    </div>
+                    <button class="bg-brown text-white px-4 py-2 rounded-lg font-bold hover:bg-yellow hover:text-brown transition text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-file-pdf"></i> Generar Entregable Luker
+                    </button>
+                </div>
+
+                <div class="flex-grow bg-white rounded-2xl shadow-sm border border-lime flex flex-col overflow-hidden" style="min-height: 400px;">
+                    <!-- Area de mensajes -->
+                    <div class="flex-grow p-6 flex flex-col gap-4 overflow-y-auto bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+PGNpcmNsZSBjeD0iMTAiIGN5PSIxMCIgcj0iMSIgZmlsbD0iI2Y0YzcxMCIgb3BhY2l0eT0iMC4yIi8+PC9zdmc+')]">
+                        
+                        <!-- Mensaje IA Inicial -->
+                        <div class="flex items-start gap-3 w-3/4">
+                            <div class="w-10 h-10 rounded-full bg-darkGreen text-lime flex items-center justify-center text-xl flex-shrink-0"><i class="fa-solid fa-robot"></i></div>
+                            <div class="bg-gray-100 p-4 rounded-2xl rounded-tl-none text-brown font-medium shadow-sm">
+                                Hola. He analizado los últimos registros de la fase de fortalecimiento. ¿Qué patrón o informe necesitas consultar hoy?
+                            </div>
+                        </div>
+
+                        <!-- Interacciones dinámicas (añadidas via JS) -->
+                        <div id="chat-history" class="flex flex-col gap-4"></div>
+                        
+                        <!-- Indicador de escritura (oculto por defecto) -->
+                        <div id="typing-indicator" class="hidden items-start gap-3 w-3/4">
+                            <div class="w-10 h-10 rounded-full bg-darkGreen text-lime flex items-center justify-center text-xl flex-shrink-0"><i class="fa-solid fa-robot"></i></div>
+                            <div class="bg-gray-100 p-4 rounded-2xl rounded-tl-none typing-indicator">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Input Chat -->
+                    <div class="p-4 border-t border-gray-200 bg-white">
+                        <div class="flex gap-2 relative">
+                            <!-- Sugerencias rápidas -->
+                            <div class="absolute -top-10 left-0 flex gap-2">
+                                <button onclick="simulateAIQuery('¿Cuáles son los principales desafíos en la ruta de empleo?')" class="bg-lime/20 text-darkGreen text-xs font-bold px-3 py-1 rounded-full hover:bg-lime transition border border-lime">¿Desafíos en ruta Empleo?</button>
+                                <button onclick="simulateAIQuery('Resume los logros en Emprendimiento')" class="bg-yellow/20 text-brown text-xs font-bold px-3 py-1 rounded-full hover:bg-yellow transition border border-yellow">Logros Emprendimiento</button>
+                            </div>
+                            <input type="text" id="ai-input" placeholder="Pregúntale a la IA sobre los desafíos, logros o resúmenes..." class="flex-grow border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-green font-medium">
+                            <button onclick="sendAIQuery()" class="bg-darkGreen text-lime px-6 py-3 rounded-xl hover:bg-green hover:text-white transition shadow-md font-bold">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MODAL DE VALIDACIÓN (Compartido)           -->
+    <!-- ========================================== -->
+    <dialog id="modalValidacion" class="backdrop:bg-brown/80 overflow-hidden">
+        <div class="bg-darkGreen text-white px-6 py-4 flex justify-between items-center">
+            <h3 class="text-xl font-bold flex items-center gap-2"><i class="fa-solid fa-clipboard-check text-lime"></i> Validar Aspecto</h3>
+            <button onclick="cerrarModal()" class="text-white hover:text-yellow transition text-xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        
+        <form id="formValidacion" class="p-6 flex flex-col gap-5" onsubmit="guardarValidacion(event)">
+            <div class="bg-lime/20 border border-lime p-4 rounded-xl">
+                <p class="text-sm font-semibold text-brown uppercase mb-1">Aspecto a fortalecer:</p>
+                <p id="modalAspectoTitulo" class="text-xl font-bold text-darkGreen">Desempeño en entrevista laboral</p>
+            </div>
+            <p class="text-brown text-sm">Anota aquí cómo te fue. Esta información ayudará a tu orientador a ver tu progreso.</p>
+
+            <div class="flex flex-col gap-2">
+                <label for="salioBien" class="font-bold text-green flex items-center gap-2"><i class="fa-solid fa-thumbs-up"></i> ¿Qué salió bien?</label>
+                <textarea id="salioBien" rows="2" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-green transition resize-none"></textarea>
+            </div>
+            <div class="flex flex-col gap-2">
+                <label for="salioMal" class="font-bold text-yellow flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-yellow"></i> ¿Qué obstáculos encontraste?</label>
+                <textarea id="salioMal" rows="2" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-yellow transition resize-none"></textarea>
+            </div>
+            <div class="flex flex-col gap-2">
+                <label for="mejoras" class="font-bold text-brown flex items-center gap-2"><i class="fa-solid fa-arrow-trend-up"></i> Puntos de mejora</label>
+                <textarea id="mejoras" rows="2" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-brown transition resize-none"></textarea>
+            </div>
+            <div class="mt-2 border-t pt-4">
+                <label class="font-bold text-darkGreen mb-2 block">¿Estado de validación?</label>
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer bg-gray-50 px-4 py-2 rounded-lg border border-gray-200 hover:bg-lime/20 transition flex-1">
+                        <input type="radio" name="estado" value="pendiente" checked class="accent-darkGreen w-4 h-4"><span class="font-semibold text-brown">En proceso</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer bg-gray-50 px-4 py-2 rounded-lg border border-gray-200 hover:bg-green/20 transition flex-1">
+                        <input type="radio" name="estado" value="validado" class="accent-green w-4 h-4"><span class="font-semibold text-darkGreen">Validado</span>
+                    </label>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 mt-4">
+                <button type="button" onclick="cerrarModal()" class="px-5 py-2 rounded-lg font-bold text-brown bg-gray-100 hover:bg-gray-200 transition">Cancelar</button>
+                <button type="submit" class="px-6 py-2 rounded-lg font-bold text-darkGreen bg-lime border-2 border-lime hover:bg-white hover:text-darkGreen transition shadow-sm">Guardar Avance</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ========================================== -->
+    <!-- SCRIPTS LÓGICA DE INTERACCIÓN              -->
+    <!-- ========================================== -->
+    <script>
+        // --- NAVEGACIÓN PRINCIPAL (SPA) ---
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.remove('active');
+            });
+            setTimeout(() => {
+                document.getElementById(viewId).classList.add('active');
+            }, 100); // Pequeño delay para suavizar
+        }
+
+        // --- NAVEGACIÓN TABS ADMINISTRADOR ---
+        function switchAdminTab(tabId) {
+            document.querySelectorAll('.admin-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+            if(tabId !== 'tab-kpi') document.getElementById(tabId).classList.add('flex');
+            else document.getElementById(tabId).classList.add('grid');
+
+            // Actualizar estilos de los botones
+            document.querySelectorAll('.admin-tab').forEach(btn => {
+                btn.className = "admin-tab text-gray-300 hover:text-white pb-1"; // reset
+            });
+            event.target.className = "admin-tab text-lime border-b-2 border-lime pb-1 font-bold";
+        }
+
+        // --- LÓGICA DEL MODAL DEL JOVEN ---
+        const modal = document.getElementById('modalValidacion');
+        function abrirModal(nombreAspecto, estadoActual) {
+            document.getElementById('modalAspectoTitulo').textContent = nombreAspecto;
+            if(estadoActual === 'completado') {
+                document.getElementById('salioBien').value = "Logré organizar toda mi información cronológicamente.";
+                document.getElementById('salioMal').value = "Me costó encontrar el formato adecuado.";
+                document.getElementById('mejoras').value = "Pedirle a mi orientadora que la revise por última vez.";
+                document.querySelector('input[value="validado"]').checked = true;
+            } else {
+                document.getElementById('formValidacion').reset();
+                document.querySelector('input[value="pendiente"]').checked = true;
+            }
+            modal.showModal();
+        }
+        function cerrarModal() { modal.close(); }
+        function guardarValidacion(event) {
+            event.preventDefault();
+            cerrarModal();
+            mostrarToast("¡Avance guardado con éxito!");
+        }
+        function mostrarToast(mensaje) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-5 right-5 bg-darkGreen text-lime px-6 py-3 rounded-xl font-bold shadow-lg transform transition-all flex items-center gap-3 z-50';
+            toast.innerHTML = `<i class="fa-solid fa-check-circle text-xl"></i> ${mensaje}`;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        // --- LÓGICA CAPA SEMÁNTICA IA (SIMULACIÓN) ---
+        function simulateAIQuery(text) {
+            document.getElementById('ai-input').value = text;
+            sendAIQuery();
+        }
+
+        function sendAIQuery() {
+            const input = document.getElementById('ai-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            const chatHistory = document.getElementById('chat-history');
+            const typingIndicator = document.getElementById('typing-indicator');
+
+            // 1. Agregar mensaje del Administrador
+            const userMsg = document.createElement('div');
+            userMsg.className = 'flex items-start gap-3 w-3/4 self-end flex-row-reverse';
+            userMsg.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-lime text-darkGreen flex items-center justify-center font-bold flex-shrink-0">AR</div>
+                <div class="bg-darkGreen text-white p-4 rounded-2xl rounded-tr-none shadow-sm">${text}</div>
+            `;
+            chatHistory.appendChild(userMsg);
+            input.value = '';
+
+            // Scroll al fondo
+            chatHistory.parentElement.scrollTop = chatHistory.parentElement.scrollHeight;
+
+            // 2. Mostrar "Escribiendo..."
+            typingIndicator.classList.remove('hidden');
+            typingIndicator.classList.add('flex');
+            chatHistory.parentElement.scrollTop = chatHistory.parentElement.scrollHeight;
+
+            // 3. Simular respuesta IA tras 2 segundos
+            setTimeout(() => {
+                typingIndicator.classList.add('hidden');
+                typingIndicator.classList.remove('flex');
+
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'flex items-start gap-3 w-[85%]';
+                
+                // Respuesta basada en el contexto del proyecto
+                let respuestaTexto = "Basado en el análisis de las bitácoras de validación recientes, los jóvenes en la **ruta de Empleo** declaran como principal desafío el **miedo a enfrentar entrevistas presenciales** y la dificultad para destacar sus *soft skills* en la hoja de vida. Sugiero enfocar los próximos talleres en simulacros de entrevista grupales.";
+                
+                if(text.toLowerCase().includes("emprendimiento")) {
+                    respuestaTexto = "En la **ruta de Emprendimiento**, el 60% de los jóvenes reportan que el mayor logro reciente ha sido **calcular sus costos de producción reales**. Sin embargo, la formalización y registros (como Cámara de Comercio) sigue siendo el obstáculo más mencionado.";
+                }
+
+                aiMsg.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-darkGreen text-lime flex items-center justify-center text-xl flex-shrink-0"><i class="fa-solid fa-robot"></i></div>
+                    <div class="bg-gray-100 p-4 rounded-2xl rounded-tl-none text-brown font-medium shadow-sm leading-relaxed border border-gray-200">
+                        ${respuestaTexto}
+                    </div>
+                `;
+                chatHistory.appendChild(aiMsg);
+                chatHistory.parentElement.scrollTop = chatHistory.parentElement.scrollHeight;
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
